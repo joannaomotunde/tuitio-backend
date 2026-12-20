@@ -46,6 +46,33 @@ them into a Postgres read model the frontend can query.
 | `GET /openapi.json` | OpenAPI 3.1 description of every route above; a drift test keeps it in sync |
 | `GET /metrics` | Prometheus metrics (indexer lag, event/RPC counters, request-duration histogram) |
 
+## Client SDKs
+
+TypeScript and Go clients are generated from the published OpenAPI 3.1 document
+using [OpenAPI Generator](https://openapi-generator.tech/). The
+[Client SDKs workflow](.github/workflows/sdk.yml) validates both generated
+clients on API, SDK, and workflow changes. Publishing a GitHub Release
+publishes `tuitio-backend-sdk` to npm and creates a versioned Go module tag.
+
+```sh
+npm install tuitio-backend-sdk
+go get github.com/tetedu/tuitio-backend/sdk/go@v0.1.0
+```
+
+Each generated package includes a usage example in its README. Configure the
+repository `NPM_TOKEN` secret before publishing a release; the source spec URL
+can be overridden with the `OPENAPI_SPEC_URL` repository variable. Publish a
+release after the corresponding API deployment so both SDKs use the current
+published specification. The Go module uses subdirectory tags in the form
+`sdk/go/vX.Y.Z`.
+
+For self-hosted performance guidance, see the
+[performance tuning guide](docs/performance-tuning.md).
+For common setup and runtime errors, see the
+[troubleshooting guide](docs/troubleshooting.md).
+The [database data model](docs/data-model.md) documents tables, constraints,
+indexes, and logical relationships.
+
 ### List pagination
 
 `/api/institutions`, `/api/grants` and `/api/activity` accept cursor pagination so
