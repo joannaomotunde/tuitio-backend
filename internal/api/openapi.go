@@ -297,12 +297,12 @@ func openAPISchemas() map[string]any {
 		"Activity": map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"ledger":   integer64(),
-				"tx_hash":  str(),
-				"contract": str(),
-				"event":    str(),
-				"payload":  map[string]any{},
-				"seen_at":  map[string]any{"type": "string", "format": "date-time"},
+				"ledger":    integer64(),
+				"tx_hash":   str(),
+				"contract":  str(),
+				"event":     str(),
+				"payload":   map[string]any{},
+				"seen_at":   map[string]any{"type": "string", "format": "date-time"},
 				"event_xdr": str(),
 			},
 		},
