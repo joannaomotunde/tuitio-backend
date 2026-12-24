@@ -81,6 +81,23 @@ func openAPIPaths() map[string]any {
 				},
 			},
 		},
+		"/api/institutions/{address}/grants": map[string]any{
+			"get": map[string]any{
+				"summary":     "List the grants of one institution",
+				"operationId": "listInstitutionGrants",
+				"parameters": []map[string]any{
+					pathParam("address", "Stellar account address of the institution"),
+					queryParam("status", "Filter by grant status (e.g. active)"),
+					queryParam("limit", "Page size (default 50, max 200)"),
+					queryParam("cursor", "Opaque cursor from a previous page's next_cursor"),
+				},
+				"responses": map[string]any{
+					"200": responseRef("GrantPage"),
+					"400": errorResponse(),
+					"404": errorResponse(),
+				},
+			},
+		},
 		"/api/grants": map[string]any{
 			"get": map[string]any{
 				"summary":     "List grants, optionally filtered",
@@ -133,6 +150,21 @@ func openAPIPaths() map[string]any {
 				},
 			},
 		},
+		"/api/grants/{id}/terms/{index}": map[string]any{
+			"get": map[string]any{
+				"summary":     "Get one milestone term with release eligibility",
+				"operationId": "getTerm",
+				"parameters": []map[string]any{
+					pathParam("id", "Numeric grant id"),
+					pathParam("index", "Zero-based term index"),
+				},
+				"responses": map[string]any{
+					"200": responseRef("TermDetail"),
+					"400": errorResponse(),
+					"404": errorResponse(),
+				},
+			},
+		},
 		"/api/activity": map[string]any{
 			"get": map[string]any{
 				"summary":     "Recent indexed activity",
@@ -154,6 +186,63 @@ func openAPIPaths() map[string]any {
 							},
 						},
 					},
+					"503": errorResponse(),
+				},
+			},
+		},
+		"/api/subscriptions": map[string]any{
+			"get": map[string]any{
+				"summary":     "List subscriptions, optionally filtered by subscriber address",
+				"operationId": "listSubscriptions",
+				"parameters":  []map[string]any{queryParam("address", "Filter by subscriber Stellar address")},
+				"responses":   map[string]any{"200": responseRef("SubscriptionList")},
+			},
+			"post": map[string]any{
+				"summary":     "Subscribe an address to updates on a grant or institution",
+				"operationId": "createSubscription",
+				"requestBody": map[string]any{
+					"required": true,
+					"content": map[string]any{
+						"application/json": map[string]any{
+							"schema": map[string]any{"$ref": "#/components/schemas/SubscriptionRequest"},
+						},
+					},
+				},
+				"responses": map[string]any{
+					"200": responseRef("Subscription"),
+					"201": responseRef("Subscription"),
+					"400": errorResponse(),
+					"404": errorResponse(),
+				},
+			},
+		},
+		"/api/subscriptions/{id}": map[string]any{
+			"delete": map[string]any{
+				"summary":     "Unsubscribe by deleting a subscription",
+				"operationId": "deleteSubscription",
+				"parameters":  []map[string]any{pathParam("id", "Numeric subscription id")},
+				"responses": map[string]any{
+					"204": map[string]any{"description": "Subscription deleted"},
+					"400": errorResponse(),
+					"404": errorResponse(),
+				},
+			},
+		},
+		"/api/subscriptions/stream": map[string]any{
+			"get": map[string]any{
+				"summary":     "Server-Sent Events stream of queued notifications for a subscriber",
+				"operationId": "streamSubscriptionNotifications",
+				"parameters":  []map[string]any{queryParam("address", "Subscriber Stellar address")},
+				"responses": map[string]any{
+					"200": map[string]any{
+						"description": "A text/event-stream of notification events",
+						"content": map[string]any{
+							"text/event-stream": map[string]any{
+								"schema": map[string]any{"type": "string"},
+							},
+						},
+					},
+					"400": errorResponse(),
 					"503": errorResponse(),
 				},
 			},
@@ -294,6 +383,19 @@ func openAPISchemas() map[string]any {
 			},
 		},
 		"Terms": arrayOf("Term"),
+		"TermDetail": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"grant_id":         integer(),
+				"term_index":       integer(),
+				"amount":           integer(),
+				"status":           str(),
+				"attested_at":      integer(),
+				"dispute_window":   integer(),
+				"release_after":    integer(),
+				"release_eligible": map[string]any{"type": "boolean"},
+			},
+		},
 		"Activity": map[string]any{
 			"type": "object",
 			"properties": map[string]any{
