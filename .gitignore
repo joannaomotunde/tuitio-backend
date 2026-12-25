@@ -5,3 +5,9 @@
 !.env.example
 *.log
 .devstack/
+
+# Terraform working files and local state.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

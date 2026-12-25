@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -432,6 +433,10 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, r, "list activity", err)
 		return
 	}
+	for _, item := range items {
+		logActivityCorrelation(r.Context(), "activity event served",
+			item.Ledger, item.TxHash, item.Contract, item.Event)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items, "next_cursor": next, "next_url": nextPageURL(r, next)})
 }
 
@@ -489,9 +494,20 @@ func (s *Server) activityStream(w http.ResponseWriter, r *http.Request) {
 			if _, err := w.Write(frame); err != nil {
 				return
 			}
+			logActivityCorrelation(ctx, "activity event streamed",
+				ev.Ledger, ev.TxHash, ev.Contract, ev.Event)
 			flusher.Flush()
 		}
 	}
+}
+
+func logActivityCorrelation(ctx context.Context, msg string, ledger int64, txHash, contract, event string) {
+	slog.Default().DebugContext(ctx, msg,
+		"ledger", ledger,
+		"tx_hash", txHash,
+		"contract", contract,
+		"event", event,
+	)
 }
 
 func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
@@ -580,25 +596,6 @@ func nextPageURL(r *http.Request, nextCursor string) string {
 	u.Host = r.Host
 	u.RawQuery = q.Encode()
 	return u.String()
-}
-
-// allowQueryParams rejects any query parameter not named in allowed, writing a
-// 400 and returning false if it finds one. A typo'd filter (?institutons= for
-// ?institution=) is otherwise silently ignored by url.Values.Get and the
-// caller gets an unfiltered page back with no indication anything was wrong;
-// this makes that fail loudly instead.
-func allowQueryParams(w http.ResponseWriter, r *http.Request, allowed ...string) bool {
-	allow := make(map[string]bool, len(allowed))
-	for _, a := range allowed {
-		allow[a] = true
-	}
-	for key := range r.URL.Query() {
-		if !allow[key] {
-			writeError(w, http.StatusBadRequest, "unknown query parameter: "+key)
-			return false
-		}
-	}
-	return true
 }
 
 func parseID(w http.ResponseWriter, raw string) (int64, bool) {

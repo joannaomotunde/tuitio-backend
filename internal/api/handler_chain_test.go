@@ -58,8 +58,14 @@ func TestAssembledHandlerSmoke(t *testing.T) {
 	)
 	for _, endpoint := range descriptor.Endpoints {
 		method, target, ok := strings.Cut(endpoint, " ")
-		if !ok || method != http.MethodGet {
-			t.Errorf("unsupported service descriptor endpoint %q", endpoint)
+		if !ok {
+			t.Errorf("malformed service descriptor endpoint %q", endpoint)
+			continue
+		}
+		// The smoke test can only safely probe GET endpoints; mutating
+		// endpoints (POST/DELETE, e.g. the subscriptions API) are advertised in
+		// the descriptor but exercised by their own handler tests.
+		if method != http.MethodGet {
 			continue
 		}
 		target = replacements.Replace(target)
